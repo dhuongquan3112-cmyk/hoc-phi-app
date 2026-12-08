@@ -34,6 +34,9 @@ button:disabled{opacity:.5}
 #bill .f{font-weight:700;font-size:1.1rem;color:#0f766e;border-bottom:0;padding-top:10px}
 #bill .nt{margin-top:10px;font-size:.9rem;white-space:pre-wrap}
 #bill .ft{margin-top:12px;font-size:.75rem;color:#66727f;text-align:right}
+button,input,select,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .08s,filter .08s}
+button:active{transform:scale(.93);filter:brightness(.9)}
 </style></head>
 <body><main>
 <h1>Tính học phí</h1>
@@ -66,8 +69,6 @@ button:disabled{opacity:.5}
 <div id="sOn" hidden><p>Mã đồng bộ: <b id="sCode"></b></p><div class="bar"><button id="sCopy">Chép mã</button><button id="sNow">Đồng bộ ngay</button><button id="sOut">Ngắt kết nối</button></div></div>
 <p class="mu" id="sSt"></p></section>
 </main>
-<script src="lib/html2canvas.min.js"></script>
-<script src="lib/jspdf.umd.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const WD=['CN','T2','T3','T4','T5','T6','T7'],ORD=[1,2,3,4,5,6,0],K='hocphi-v1';
@@ -80,6 +81,8 @@ S.list=S.list||[];
 if(!S.list.length){S.cur=uid();S.list=[{id:S.cur,mode:S.mode,wd:S.wd,days:S.days,f:S.f}]}
 if(!S.list.some(x=>x.id===S.cur))S.cur=S.list[0].id;
 {const e=S.list.find(x=>x.id===S.cur);S.mode=e.mode;S.wd=e.wd;S.days=e.days;S.f=e.f}
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+const libs={},lib=u=>libs[u]||(libs[u]=new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{delete libs[u];no()};document.head.append(e)}));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('vi-VN').format(Math.round(n))+' đ';
 const row=(a,b)=>b?`<div class="r"><span>${a}</span><b>${esc(b)}</b></div>`:'';
@@ -117,13 +120,13 @@ function update(re){
 F.forEach(k=>{$(k).value=S.f[k]||'';$(k).oninput=()=>edit(k==='month')});
 $('mAuto').onclick=()=>{S.mode='auto';edit(true)};
 $('mMan').onclick=()=>{S.mode='man';edit()};
-$('wd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=+b.dataset.w,i=S.wd.indexOf(w);i<0?S.wd.push(w):S.wd.splice(i,1);edit(true)};
-$('cal').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.d,i=S.days.indexOf(k);i<0?S.days.push(k):S.days.splice(i,1);edit()};
+$('wd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=+b.dataset.w,i=S.wd.indexOf(w);i<0?S.wd.push(w):S.wd.splice(i,1);buzz();edit(true)};
+$('cal').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.d,i=S.days.indexOf(k);i<0?S.days.push(k):S.days.splice(i,1);buzz();edit()};
 const slug=()=>(S.f.student||'hoc-phi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9]+/g,'-').toLowerCase()+'-'+S.f.month;
 async function go(kind){
  const b=$(kind);b.disabled=true;$('fb').textContent='Đang tạo file…';
  try{
-  const c=await html2canvas($('bill'),{scale:2,backgroundColor:'#ffffff'});let blob;
+  await lib('lib/html2canvas.min.js');if(kind==='pdf')await lib('lib/jspdf.umd.min.js');const c=await html2canvas($('bill'),{scale:2,backgroundColor:'#ffffff'});let blob;
   if(kind==='png')blob=await new Promise(r=>c.toBlob(r,'image/png'));
   else{const w=190,h=c.height*w/c.width,pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
    pdf.addImage(c.toDataURL('image/jpeg',.95),'JPEG',10,10,h>277?w*277/h:w,Math.min(h,277));blob=pdf.output('blob')}
@@ -163,5 +166,6 @@ $('kAdd').onclick=()=>{const e={id:uid(),mode:'auto',wd:[2,4],days:[],f:{month:S
 $('kDel').onclick=()=>{if(!confirm('Xóa học sinh này khỏi danh sách?'))return;S.list=S.list.filter(x=>x.id!==S.cur);if(!S.list.length)S.list.push({id:uid(),mode:'auto',wd:[2,4],days:[],f:{month:S.f.month}});pick(S.list[0].id,true)};
 view();
 sync();
+setTimeout(()=>{lib('lib/html2canvas.min.js').catch(()=>{});lib('lib/jspdf.umd.min.js').catch(()=>{})},3000);
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script></body></html>
